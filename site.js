@@ -11,12 +11,7 @@ function openCard(i){selected=i;const [name,,pic,copy,items]=content[i];$('#deta
 dialog.setAttribute('aria-labelledby','detailtitle');
 content.forEach(([name,label,pic],i)=>{const b=document.createElement('button');b.className='card';b.setAttribute('aria-haspopup','dialog');b.innerHTML='<img alt="" src="assets/'+pic+'.jpg"><span><small>'+label+'</small><b>'+name+'</b></span><span class="plus" aria-hidden="true">↗</span>';b.onclick=()=>openCard(i);$('#cards').append(b)});
 $('#close').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};$('#following').onclick=()=>openCard((selected+1)%content.length);
-const titles=['У моря','В горах','В пути'],introductions=[$('#intro').textContent,'Вместо утренней дороги на работу — вид на долину и прогулка в своём темпе. Жильё и компанию можно подобрать заранее.','Выберите тропу по силам и познакомьтесь с теми, кто тоже любит ходить пешком. После прогулки вас ждут свои апартаменты.'];
-let scene=0,timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function show(i){scene=i;$('#title').textContent=titles[i];$('#intro').textContent=introductions[i];all('.scene').forEach((el,k)=>el.classList.toggle('active',i===k));all('[data-s]').forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));animate($('#title'))}
 function animate(el){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.4,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:500})}
-function cycle(){clearInterval(timer);$('#pause').textContent=paused?'▷':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'Включить смену сцен':'Приостановить смену сцен');if(!paused)timer=setInterval(()=>{if(!document.hidden&&scrollY<innerHeight*.75&&!dialog.open)show((scene+1)%3)},8000)}
-all('[data-s]').forEach((b,i)=>b.onclick=()=>{show(i);cycle()});$('#pause').onclick=()=>{paused=!paused;cycle()};cycle();
 const day=[
  ['09:00','Утро дома','home','Завтрак на своей кухне. За столом можно спокойно решить, присоединиться ли сегодня к группе.'],
  ['11:00','Выйти к морю','coast','Координатор ждёт на набережной. Длина маршрута и место встречи известны заранее.'],
@@ -29,3 +24,82 @@ function accordion(target,rows,group){rows.forEach(([title,copy],i)=>{const d=do
 accordion('#questions',[['Как подобрать направление?','На сайте гость выбирает на карте или в каталоге период, бюджет и интересы. На странице каждого места он видит жильё, занятия и местного координатора.'],['Что входит в цену поездки?','Предлагаем начать с пакета проживания на выбранный период. Организатор указывает базовую цену и отдельно перечисляет платные занятия. До оплаты менеджер подтверждает полную сумму и условия отмены.'],['Что произойдёт после заявки?','Менеджер получит контакты, даты, выбранное жильё и интересы гостя. Он уточнит наличие у партнёров и свяжется с гостем для подтверждения.'],['Как обновлять предложения?','В админке команда ставит точку на карте, добавляет фотографии и привязывает апартаменты и занятия. Даты и цены можно менять самостоятельно, а завершённые заезды — скрывать.']],'path');
 accordion('#cost',[['Концепция и презентация · 300 €','Согласуем аудиторию, предложение и модель продаж. Подготовим презентацию на русском языке.'],['Прототип и дизайн · 600 €','Спроектируем путь гостя и экраны для компьютера и телефона.'],['Сайт, карта и каталог · 950 €','Разработаем адаптивные страницы направлений, карту, фильтры, карточки и форму заявки.'],['Админка и заявки · 550 €','Настроим редактирование предложений, хранение заявок и уведомления менеджеру на почту.'],['Тестирование и запуск · 200 €','Проверим выбор услуг и отправку заявок. Поможем опубликовать первое направление и обучим команду.']],'estimate');
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('reveal');observer.unobserve(e.target)}}),{threshold:.12});all('.card,.daygrid,.postcards,.money').forEach(el=>observer.observe(el));
+
+const flight = $('.flight');
+const atlas = $('#atlas');
+const trail = $('#trail');
+$('#travelled').setAttribute('d',trail.getAttribute('d'));
+const distance = trail.getTotalLength();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const vistas = all('.vista');
+const selectorButtons = all('[data-s]');
+const routeStops = [
+  ['Жильё','Дом на побережье','Начните с выбора апартаментов. Сравните тихую улицу возле тропы и дом рядом с набережной.'],
+  ['Здоровье','Утренняя прогулка','Выберите комфортную нагрузку. Можно пройти короткую петлю вместе с группой или вернуться к дому пораньше.'],
+  ['Питание','Обед на рынке','Купите овощи на рынке, приготовьте обед дома или присоединитесь к общему столу.'],
+  ['Хобби','Этюд у воды','После обеда группа встречается у воды на занятии по рисунку. Материалы и продолжительность указаны в программе.']
+];
+const blurbs = [$('#intro').textContent,'Откройте ставни, спуститесь к морю и позавтракайте на площади. Днём вас ждёт прогулка вдоль берега или свободное время дома.','Выйти из дома к подножию Доломитовых Альп. Выбрать короткую тропу и вернуться в деревню к ужину.'];
+const stations = routeStops.map((stop,i) => {
+  const p = trail.getPointAtLength(distance*i/(routeStops.length-1));
+  const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y); dot.setAttribute('r',7);
+  dot.setAttribute('stroke','#13251e'); dot.setAttribute('stroke-width',3);
+  $('#pins').append(dot);
+  const button = document.createElement('button');
+  button.textContent=stop[0]; button.onclick=()=>pickStop(i);
+  dot.style.cursor='pointer'; dot.onclick=button.onclick;
+  $('#stops').append(button);
+  return {dot,button};
+});
+const homeMarker=document.createElementNS('http://www.w3.org/2000/svg','path');
+homeMarker.setAttribute('d','M-10 0L0 -10L10 0V10H-10Z');
+homeMarker.setAttribute('fill','#f6e6a5');
+$('#pins').append(homeMarker);
+function chooseHome(){
+  const quay=$('#house').selectedIndex===1;
+  homeMarker.setAttribute('transform',quay?'translate(320 198)':'translate(85 224)');
+  $('#housecopy').textContent=quay?'Апартаменты рядом с рынком и местом встречи.':'Студия на тихой улице рядом с началом тропы.';
+}
+$('#house').onchange=chooseHome;chooseHome();
+const clamp=n=>Math.max(0,Math.min(1,n));
+function span(el){return Math.max(1,el.offsetHeight-el.firstElementChild.offsetHeight)}
+function progress(el){return clamp(-el.getBoundingClientRect().top/span(el))}
+function jump(el,f){window.scrollTo({top:scrollY+el.getBoundingClientRect().top+span(el)*f,behavior:'instant'})}
+selectorButtons.forEach((b,i)=>b.onclick=()=>jump(flight,i*.48));
+let activeStop=-1,activeScene=-1;
+function drawRoute(f){
+  const idx=Math.round(f*(stations.length-1));
+  const p=trail.getPointAtLength(f*distance), near=trail.getPointAtLength(Math.min(distance,f*distance+1));
+  const before=trail.getPointAtLength(Math.max(0,f*distance-1));
+  const angle=Math.atan2(near.y-before.y,near.x-before.x)*180/Math.PI;
+  $('#arrow').setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+angle+')');
+  $('#travelled').setAttribute('stroke-dasharray',f*distance+' '+(distance+1));
+  if(idx===activeStop)return;
+  activeStop=idx;
+  const [type,name,copy]=routeStops[idx];
+  $('#stoptype').textContent=type;$('#stopname').textContent=name;$('#stopcopy').textContent=copy;
+  stations.forEach(({dot,button},i)=>{dot.setAttribute('fill',i<=idx?'#d4ff3f':'#839683');dot.setAttribute('r',i===idx?10:7);button.setAttribute('aria-pressed',String(i===idx))});
+}
+function pickStop(i){const f=i/(stations.length-1);if(atlas.offsetHeight>atlas.firstElementChild.offsetHeight+5)jump(atlas,f);drawRoute(f)}
+function frame(){
+  const f=progress(flight), position=f*(vistas.length-1);
+  const idx=Math.round(position);
+  vistas.forEach((vista,i)=>{
+    const opacity=i===0?1:clamp((position-i+.75)*2);
+    vista.style.opacity=reduced.matches?Number(i===idx):opacity;
+  });
+  for(let i=0;i<vistas.length;i++){
+    const z=reduced.matches?1:(i===0?1+.24*f:1.14-.14*f);
+    vistas[i].style.transform='scale('+z+')';
+  }
+  $('.flightline').style.transform='scaleX('+f+')';
+  if(activeScene!==idx){
+    activeScene=idx;$('#intro').textContent=blurbs[idx];$('#country').textContent=['Иордания · 29°35′ N','Италия · 44°07′ N','Италия · 46°37′ N'][idx];
+    selectorButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
+  }
+  if(atlas.offsetHeight>atlas.firstElementChild.offsetHeight+5||activeStop<0)drawRoute(progress(atlas));
+}
+let pending=false;
+function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;frame()})}}
+addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);frame();
