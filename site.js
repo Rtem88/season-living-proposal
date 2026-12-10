@@ -1,22 +1,22 @@
 'use strict';
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 const content=[
- ['Место на карте','Направления','coast','Прежде чем уехать на месяц, хочется понять, где окажешься в первый вечер. Страница направления соединяет карту с подробностями жизни на месте.',['Период заезда и стоимость за выбранный срок.','Дорога из Норвегии и точка встречи с координатором.','Расстояние от жилья до магазинов, моря и мест занятий.']],
+ ['Место на карте','Направления','islands','Прежде чем уехать на месяц, хочется понять, где окажешься в первый вечер. Страница направления соединяет карту с подробностями жизни на месте.',['Период заезда и стоимость за выбранный срок.','Дорога из Норвегии и точка встречи с координатором.','Расстояние от жилья до магазинов, моря и мест занятий.']],
  ['Свои апартаменты','Проживание','home','Гостю важно представить обычное утро. В карточке жилья показываем кухню, спальню и путь от входной двери до ближайшего места встречи.',['Фотографии конкретных апартаментов, вместимость и удобства.','Доступность: этаж, лифт, лестницы и особенности входа.','Цена за апартаменты или за человека, условия и доплаты.']],
  ['Движение по силам','Хобби и спорт','walk','Кто-то хочет пройти длинную тропу, а кому-то достаточно часа у моря. Человек подбирает нагрузку до поездки.',['Фильтр по интересам: прогулки, спорт и местные занятия.','Продолжительность, уровень нагрузки и язык общения.','Даты и стоимость участия, возможность оставить день свободным.']],
- ['Компания на месте','Сообщество','meal','Даже если вы приезжаете один, у вас уже есть точка встречи. Организатор заранее рассказывает, кто встретит гостей и как познакомиться с группой.',['Знакомство с местным координатором.','Совместные ужины и встречи по желанию.','Понятный способ связаться с организатором до и во время поездки.']]
+ ['Компания на месте','Сообщество','board-night','Даже если вы приезжаете один, у вас уже есть точка встречи. Организатор заранее рассказывает, кто встретит гостей и как познакомиться с группой.',['Знакомство с местным координатором.','Вечер настольных игр: можно прийти одному и присоединиться к партии.','Понятный способ связаться с организатором до и во время поездки.']]
 ];
 const dialog=$('#detail');let selected=0;
-function openCard(i){selected=i;const [name,,pic,copy,items]=content[i];$('#detailtitle').textContent=name;$('#detailpic').src='assets/'+pic+'.jpg';$('#detailcopy').textContent=copy;$('#detaillist').replaceChildren(...items.map(text=>Object.assign(document.createElement('li'),{textContent:text})));if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
+function openCard(i){selected=i;const [name,,pic,copy,items]=content[i];$('#detailtitle').textContent=name;$('#detailpic').src='assets/'+['balloons','lounge','strength','jenga'][i]+'.jpg';$('#detailcopy').textContent=copy;$('#detaillist').replaceChildren(...items.map(text=>Object.assign(document.createElement('li'),{textContent:text})));if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
 dialog.setAttribute('aria-labelledby','detailtitle');
 content.forEach(([name,label,pic],i)=>{const b=document.createElement('button');b.className='card';b.setAttribute('aria-haspopup','dialog');b.innerHTML='<img alt="" src="assets/'+pic+'.jpg"><span><small>'+label+'</small><b>'+name+'</b></span><span class="plus" aria-hidden="true">↗</span>';b.onclick=()=>openCard(i);$('#cards').append(b)});
 $('#close').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};$('#following').onclick=()=>openCard((selected+1)%content.length);
 function animate(el){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.4,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:500})}
 const day=[
- ['09:00','Утро дома','home','Завтрак на своей кухне. За столом можно спокойно решить, присоединиться ли сегодня к группе.'],
- ['11:00','Выйти к морю','coast','Координатор ждёт на набережной. Длина маршрута и место встречи известны заранее.'],
- ['15:00','Время для себя','walk','Выберите занятие или проведите день самостоятельно. В карточке программы видны нагрузка и длительность.'],
- ['19:00','За общим столом','meal','За ужином легко найти компанию на завтра. Если хочется тишины, вечер можно провести у себя.']
+ ['09:00','Завтрак без будильника','pancakes','Испечь оладьи, налить кофе и открыть окна. Первое утро можно оставить себе.'],
+ ['11:00','Кофе по-соседски','coffee','В маленьком баре за углом бариста ставит на стойку эспрессо. Здесь удобно договориться с соседями о планах на вечер.'],
+ ['15:00','Найти прохладу','arcade','В полдень сворачиваем под каменные аркады. Берём скетчбук и ищем интересный ракурс для первого рисунка.'],
+ ['19:00','Вечер знакомств','toast','За ужином каждый делится одной находкой дня. Кто-то записывает адрес пекарни, кто-то уже нашёл попутчика на выходные.']
 ];
 function moment(i){const [time,name,pic,copy]=day[i];$('#daypic').src='assets/'+pic+'.jpg';$('#dayname').textContent=name;$('#hour').textContent=time;$('#daycopy').textContent=copy;all('#steps button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));animate($('#moment'))}
 day.forEach(([time,name],i)=>{const b=document.createElement('button');b.innerHTML='<small>'+time+'</small>'+name;b.onclick=()=>moment(i);$('#steps').append(b)});moment(0);
@@ -36,17 +36,17 @@ const selectorButtons = all('[data-s]');
 const routeStops = [
   ['Жильё','Дом на побережье','Начните с выбора апартаментов. Сравните тихую улицу возле тропы и дом рядом с набережной.'],
   ['Здоровье','Утренняя прогулка','Выберите комфортную нагрузку. Можно пройти короткую петлю вместе с группой или вернуться к дому пораньше.'],
-  ['Питание','Обед на рынке','Купите овощи на рынке, приготовьте обед дома или присоединитесь к общему столу.'],
-  ['Хобби','Этюд у воды','После обеда группа встречается у воды на занятии по рисунку. Материалы и продолжительность указаны в программе.']
+  ['Питание','На кухне у шефа','Загляните на мастер-класс: шеф распределяет начинку, а гости собирают маленькие порции для дегустации.'],
+  ['Хобби','Клуб домашних рецептов','У каждого гостя своё блюдо и история о нём. За общим столом обмениваемся рецептами, которые захочется увезти домой.']
 ];
 const blurbs = [$('#intro').textContent,'Откройте ставни, спуститесь к морю и позавтракайте на площади. Днём вас ждёт прогулка вдоль берега или свободное время дома.','Выйти из дома к подножию Доломитовых Альп. Выбрать короткую тропу и вернуться в деревню к ужину.'];
 const locations = [.10,.38,.65,.96];
-const photos = ["home","walk","meal","coast"];
+const photos = ["studio","river","cooking","shared-lunch"];
 const stations = routeStops.map((stop,i) => {
   const p = trail.getPointAtLength(distance*locations[i]);
   const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
   dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y); dot.setAttribute('r',7);
-  dot.setAttribute('stroke','#13251e'); dot.setAttribute('stroke-width',3);
+  dot.setAttribute('stroke','#b9d79c'); dot.setAttribute('stroke-width',3);
   $('#pins').append(dot);
   const button = document.createElement('button');
   button.textContent=stop[0]; button.onclick=()=>pickStop(i);
@@ -86,8 +86,8 @@ function drawRoute(f){
   $('#arrow').setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
   $('#travelled').setAttribute('stroke-dasharray',pos*distance+' '+(distance+1));
   stations.forEach(({dot,button},i)=>{
-    dot.style.opacity=pos+.0001>=locations[i]?'1':'0';
-    dot.setAttribute('fill',i===idx?'#f2ff96':'#9bb25b');
+    dot.style.opacity='1';
+    dot.setAttribute('fill',i===idx?'#f2ff96':(i<idx?'#9bb25b':'#18382d'));
     button.setAttribute('aria-pressed',String(i===idx));
   });
   const visible=phase>=.34;
