@@ -40,8 +40,10 @@ const routeStops = [
   ['Хобби','Этюд у воды','После обеда группа встречается у воды на занятии по рисунку. Материалы и продолжительность указаны в программе.']
 ];
 const blurbs = [$('#intro').textContent,'Откройте ставни, спуститесь к морю и позавтракайте на площади. Днём вас ждёт прогулка вдоль берега или свободное время дома.','Выйти из дома к подножию Доломитовых Альп. Выбрать короткую тропу и вернуться в деревню к ужину.'];
+const locations = [.10,.38,.65,.96];
+const photos = ["home","walk","meal","coast"];
 const stations = routeStops.map((stop,i) => {
-  const p = trail.getPointAtLength(distance*i/(routeStops.length-1));
+  const p = trail.getPointAtLength(distance*locations[i]);
   const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
   dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y); dot.setAttribute('r',7);
   dot.setAttribute('stroke','#13251e'); dot.setAttribute('stroke-width',3);
@@ -50,7 +52,7 @@ const stations = routeStops.map((stop,i) => {
   button.textContent=stop[0]; button.onclick=()=>pickStop(i);
   dot.style.cursor='pointer'; dot.onclick=button.onclick;
   $('#stops').append(button);
-  return {dot,button};
+  return {dot,button,p};
 });
 const homeMarker=document.createElementNS('http://www.w3.org/2000/svg','path');
 homeMarker.setAttribute('d','M-10 0L0 -10L10 0V10H-10Z');
@@ -58,7 +60,7 @@ homeMarker.setAttribute('fill','#f6e6a5');
 $('#pins').append(homeMarker);
 function chooseHome(){
   const quay=$('#house').selectedIndex===1;
-  homeMarker.setAttribute('transform',quay?'translate(320 198)':'translate(85 224)');
+  homeMarker.setAttribute('transform',quay?'translate(180 167)':'translate(62 203)');
   $('#housecopy').textContent=quay?'Апартаменты рядом с рынком и местом встречи.':'Студия на тихой улице рядом с началом тропы.';
 }
 $('#house').onchange=chooseHome;chooseHome();
@@ -67,21 +69,53 @@ function span(el){return Math.max(1,el.offsetHeight-el.firstElementChild.offsetH
 function progress(el){return clamp(-el.getBoundingClientRect().top/span(el))}
 function jump(el,f){window.scrollTo({top:scrollY+el.getBoundingClientRect().top+span(el)*f,behavior:'instant'})}
 selectorButtons.forEach((b,i)=>b.onclick=()=>jump(flight,i*.48));
-let activeStop=-1,activeScene=-1;
+let activeStop=-2,activeScene=-1;
+const waycard=$('.waycard');
+const field=$('.routefield');
 function drawRoute(f){
-  const idx=Math.round(f*(stations.length-1));
-  const p=trail.getPointAtLength(f*distance), near=trail.getPointAtLength(Math.min(distance,f*distance+1));
-  const before=trail.getPointAtLength(Math.max(0,f*distance-1));
-  const angle=Math.atan2(near.y-before.y,near.x-before.x)*180/Math.PI;
-  $('#arrow').setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+angle+')');
-  $('#travelled').setAttribute('stroke-dasharray',f*distance+' '+(distance+1));
-  if(idx===activeStop)return;
-  activeStop=idx;
-  const [type,name,copy]=routeStops[idx];
-  $('#stoptype').textContent=type;$('#stopname').textContent=name;$('#stopcopy').textContent=copy;
-  stations.forEach(({dot,button},i)=>{dot.setAttribute('fill',i<=idx?'#d4ff3f':'#839683');dot.setAttribute('r',i===idx?10:7);button.setAttribute('aria-pressed',String(i===idx))});
+  // Each chapter spends its first third travelling, then rests at the stop.
+  const chapter=Math.min(stations.length-.0001,f*stations.length);
+  const idx=Math.floor(chapter);
+  const phase=chapter-idx;
+  const travel=clamp(phase/.34);
+  const start=idx===0?0:locations[idx-1];
+  const pos=start+(locations[idx]-start)*travel;
+  const pt=trail.getPointAtLength(pos*distance);
+  const next=trail.getPointAtLength(Math.min(distance,pos*distance+1));
+  const angle=Math.atan2(next.y-pt.y,next.x-pt.x)*180/Math.PI;
+  $('#arrow').setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
+  $('#travelled').setAttribute('stroke-dasharray',pos*distance+' '+(distance+1));
+  stations.forEach(({dot,button},i)=>{
+    dot.style.opacity=pos+.0001>=locations[i]?'1':'0';
+    dot.setAttribute('fill',i===idx?'#f2ff96':'#9bb25b');
+    button.setAttribute('aria-pressed',String(i===idx));
+  });
+  const visible=phase>=.34;
+  waycard.classList.toggle('present',visible);
+  waycard.setAttribute('aria-hidden',String(!visible));
+  if(visible){
+    if(activeStop!==idx){
+      const [type,name,copy]=routeStops[idx];
+      $('#stoptype').textContent='0'+(idx+1)+' / '+type;
+      $('#stopname').textContent=name;
+      $('#stopcopy').textContent=copy;
+      $('#wayphoto').src='assets/'+photos[idx]+'.jpg';
+      activeStop=idx;
+    }
+    const x=stations[idx].p.x/1000*field.clientWidth;
+    const y=stations[idx].p.y/310*field.clientHeight;
+    const left=Math.max(5,Math.min(field.clientWidth-waycard.offsetWidth-5,x-waycard.offsetWidth/2));
+    const top=y>=waycard.offsetHeight+18?y-waycard.offsetHeight-13:Math.min(y+13,field.clientHeight-waycard.offsetHeight);
+    waycard.style.left=left+'px';
+    waycard.style.top=Math.max(0,top)+'px';
+  }
+  field.style.setProperty('--drift',reduced.matches?'0px':(f*34-17)+'px');
 }
-function pickStop(i){const f=i/(stations.length-1);if(atlas.offsetHeight>atlas.firstElementChild.offsetHeight+5)jump(atlas,f);drawRoute(f)}
+function pickStop(i){
+  const f=(i+.62)/stations.length;
+  if(atlas.offsetHeight>atlas.firstElementChild.offsetHeight+5)jump(atlas,f);
+  drawRoute(f);
+}
 function frame(){
   const f=progress(flight), position=f*(vistas.length-1);
   const idx=Math.round(position);
@@ -98,7 +132,7 @@ function frame(){
     activeScene=idx;$('#intro').textContent=blurbs[idx];$('#country').textContent=['Иордания · 29°35′ N','Италия · 44°07′ N','Италия · 46°37′ N'][idx];
     selectorButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
   }
-  if(atlas.offsetHeight>atlas.firstElementChild.offsetHeight+5||activeStop<0)drawRoute(progress(atlas));
+  if(atlas.offsetHeight>atlas.firstElementChild.offsetHeight+5||activeStop===-2)drawRoute(progress(atlas));
 }
 let pending=false;
 function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;frame()})}}
