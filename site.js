@@ -45,7 +45,7 @@ const photos = ["studio","river","cooking","shared-lunch"];
 const stations = routeStops.map((stop,i) => {
   const p = trail.getPointAtLength(distance*locations[i]);
   const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
-  dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y); dot.setAttribute('r',7);
+  dot.setAttribute('r',7);
   dot.setAttribute('stroke','#b9d79c'); dot.setAttribute('stroke-width',3);
   $('#pins').append(dot);
   const button = document.createElement('button');
@@ -60,10 +60,10 @@ homeMarker.setAttribute('fill','#f6e6a5');
 $('#pins').append(homeMarker);
 function chooseHome(){
   const quay=$('#house').selectedIndex===1;
-  homeMarker.setAttribute('transform',quay?'translate(180 167)':'translate(62 203)');
+  homeMarker.dataset.position=quay?'180 167':'62 203';
   $('#housecopy').textContent=quay?'Апартаменты рядом с рынком и местом встречи.':'Студия на тихой улице рядом с началом тропы.';
 }
-$('#house').onchange=chooseHome;chooseHome();
+$('#house').onchange=()=>{chooseHome();schedule()};chooseHome();
 const clamp=n=>Math.max(0,Math.min(1,n));
 function span(el){return Math.max(1,el.offsetHeight-el.firstElementChild.offsetHeight)}
 function progress(el){return clamp(-el.getBoundingClientRect().top/span(el))}
@@ -82,10 +82,14 @@ function drawRoute(f){
   const pos=start+(locations[idx]-start)*travel;
   const pt=trail.getPointAtLength(pos*distance);
   const next=trail.getPointAtLength(Math.min(distance,pos*distance+1));
-  const angle=Math.atan2(next.y-pt.y,next.x-pt.x)*180/Math.PI;
-  $('#arrow').setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
+  const sx=field.clientWidth/1000, sy=field.clientHeight/310;
+  const nativeSize=' scale('+1/sx+' '+1/sy+')';
+  const angle=Math.atan2((next.y-pt.y)*sy,(next.x-pt.x)*sx)*180/Math.PI;
+  homeMarker.setAttribute('transform','translate('+homeMarker.dataset.position+')'+nativeSize);
+  $('#arrow').setAttribute('transform','translate('+pt.x+' '+pt.y+')'+nativeSize+' rotate('+angle+')');
   $('#travelled').setAttribute('stroke-dasharray',pos*distance+' '+(distance+1));
-  stations.forEach(({dot,button},i)=>{
+  stations.forEach(({dot,button,p},i)=>{
+    dot.setAttribute('transform','translate('+p.x+' '+p.y+')'+nativeSize);
     dot.style.opacity='1';
     dot.setAttribute('fill',i===idx?'#f2ff96':(i<idx?'#9bb25b':'#18382d'));
     button.setAttribute('aria-pressed',String(i===idx));
